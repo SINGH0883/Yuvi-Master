@@ -1,8 +1,12 @@
 {
   "manifest_version": 3,
   "name": "Yuvi Master",
-  "version": "1.0",
+  "version": "1.0.0",
   "description": "Modern Copy Paste Tool",
+
+  "background": {
+    "service_worker": "background.js"
+  },
 
   "icons": {
     "16": "icon.png",

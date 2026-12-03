@@ -3,6 +3,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   detectCurrentTabDomain();
   initMasterToggle();
+  initUpdateNotifier();
 });
 
 function detectCurrentTabDomain() {
@@ -64,5 +65,43 @@ function initMasterToggle() {
     const enabled = toggle.checked;
     chrome.storage.local.set({ yuviMasterEnabled: enabled });
     updateStatusUI(enabled);
+  });
+}
+
+function renderUpdateBanner(info) {
+  const banner = document.getElementById("updateBanner");
+  const textEl = document.getElementById("updateText");
+  const btn = document.getElementById("updateDownloadBtn");
+  if (!banner || !textEl || !btn) return;
+
+  if (info && info.hasUpdate && info.latestVersion) {
+    textEl.textContent = `New version v${info.latestVersion} available`;
+    banner.classList.add("visible");
+    btn.onclick = () => {
+      if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+        chrome.tabs.create({ url: info.releaseUrl });
+      }
+    };
+  } else {
+    banner.classList.remove("visible");
+  }
+}
+
+function initUpdateNotifier() {
+  if (typeof chrome === "undefined" || !chrome.storage || !chrome.storage.local) return;
+
+  chrome.storage.local.get({ updateInfo: null }, (res) => {
+    if (res.updateInfo) {
+      renderUpdateBanner(res.updateInfo);
+    }
+
+    const lastChecked = res.updateInfo && res.updateInfo.checkedAt ? res.updateInfo.checkedAt : 0;
+    const oneHour = 60 * 60 * 1000;
+    if (Date.now() - lastChecked > oneHour && chrome.runtime && chrome.runtime.sendMessage) {
+      chrome.runtime.sendMessage({ action: "checkUpdate" }, (freshInfo) => {
+        void chrome.runtime.lastError;
+        if (freshInfo) renderUpdateBanner(freshInfo);
+      });
+    }
   });
 }
